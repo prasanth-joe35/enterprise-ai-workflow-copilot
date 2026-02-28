@@ -1,0 +1,226 @@
+﻿@{
+    ViewData["Title"] = "Enterprise AI Copilot";
+}
+
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8" />
+    <title>Enterprise AI Workflow Copilot</title>
+
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css"
+          rel="stylesheet" />
+
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap"
+          rel="stylesheet" />
+
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background: linear-gradient(-45deg, #0f2027, #203a43, #2c5364, #1c1c1c);
+            background-size: 400% 400%;
+            animation: gradientBG 12s ease infinite;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        @@keyframes gradientBG {
+            0% {
+                background-position: 0% 50%;
+            }
+
+            50% {
+                background-position: 100% 50%;
+            }
+
+            100% {
+                background-position: 0% 50%;
+            }
+        }
+
+        .glass-card {
+            width: 900px;
+            backdrop-filter: blur(18px);
+            background: rgba(255, 255, 255, 0.08);
+            border-radius: 20px;
+            padding: 40px;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.4);
+            color: white;
+        }
+
+        h1 {
+            font-weight: 700;
+            letter-spacing: 1px;
+        }
+
+        textarea {
+            background: rgba(255,255,255,0.1) !important;
+            border: none !important;
+            color: white !important;
+            border-radius: 12px !important;
+        }
+
+        select {
+            background: rgba(255,255,255,0.1) !important;
+            border: none !important;
+            color: white !important;
+            border-radius: 12px !important;
+        }
+
+            textarea:focus, select:focus {
+                box-shadow: 0 0 0 2px #00d4ff !important;
+            }
+
+        .btn-ask {
+            background: linear-gradient(90deg, #00c6ff, #0072ff);
+            border: none;
+            border-radius: 12px;
+            font-weight: 600;
+            padding: 12px;
+        }
+
+            .btn-ask:hover {
+                opacity: 0.9;
+            }
+
+        .result-card {
+            margin-top: 30px;
+            padding: 25px;
+            background: rgba(0,0,0,0.4);
+            border-radius: 15px;
+        }
+
+        .response-box {
+            white-space: pre-wrap;
+            line-height: 1.6;
+        }
+
+        .badge-custom {
+            font-size: 0.85rem;
+            padding: 8px 12px;
+            border-radius: 8px;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="glass-card">
+
+        <h1 class="text-center mb-4">Enterprise AI Workflow Copilot</h1>
+
+        <div class="mb-3">
+            <label class="form-label">Ask a Question</label>
+            <textarea id="query"
+                      class="form-control"
+                      rows="4"></textarea>
+        </div>
+
+        <div class="mb-3">
+            <label class="form-label">Select Agent</label>
+            <select id="agentType" class="form-select">
+                <option value="0">Default</option>
+                <option value="1">Risk Analysis</option>
+                <option value="2">Summarization</option>
+            </select>
+        </div>
+
+        <div class="d-grid">
+        <button id="askBtn" onclick="askCopilot()" class="btn btn-ask">
+            Ask Copilot
+        </button>
+        </div>
+
+         <div id="loading" class="text-center mt-3" style="display:none;">
+        <div class="spinner-border text-info" role="status"></div>
+        <p class="mt-2">Processing request...</p>
+         </div>
+
+        <div id="resultSection" style="display:none;" class="result-card">
+
+            <h5>AI Response</h5>
+            <div id="response" class="response-box mb-4"></div>
+
+            <div class="d-flex flex-wrap gap-2">
+
+                <span class="badge bg-info badge-custom">
+                    Prompt Tokens:
+                    <span id="promptTokens"></span>
+                </span>
+
+                <span class="badge bg-success badge-custom">
+                    Completion Tokens:
+                    <span id="completionTokens"></span>
+                </span>
+
+                <span class="badge bg-warning text-dark badge-custom">
+                    Estimated Cost:
+                    $<span id="estimatedCost"></span>
+                </span>
+
+                <span id="cacheBadge"
+                      class="badge badge-custom">
+                </span>
+
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+               async function askCopilot() {
+
+            const query = document.getElementById("query").value;
+            const agentType = parseInt(document.getElementById("agentType").value);
+
+            const askBtn = document.getElementById("askBtn");
+            const loading = document.getElementById("loading");
+
+            // Disable button and show loader
+            askBtn.disabled = true;
+            askBtn.innerText = "Processing...";
+            loading.style.display = "block";
+
+            try {
+
+                const response = await fetch("/api/copilot", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                        query: query,
+                        agentType: agentType
+                    })
+                });
+
+                const data = await response.json();
+
+                document.getElementById("resultSection").style.display = "block";
+                document.getElementById("response").innerText = data.response;
+                document.getElementById("promptTokens").innerText = data.promptTokens;
+                document.getElementById("completionTokens").innerText = data.completionTokens;
+                document.getElementById("estimatedCost").innerText = data.estimatedCost;
+
+                const cacheBadge = document.getElementById("cacheBadge");
+
+                if (data.fromCache) {
+                    cacheBadge.innerText = "Served From Cache";
+                    cacheBadge.className = "badge bg-success badge-custom";
+                } else {
+                    cacheBadge.innerText = "Fresh LLM Call";
+                    cacheBadge.className = "badge bg-danger badge-custom";
+                }
+
+            } catch (error) {
+                alert("Something went wrong. Please try again.");
+            }
+
+            // Restore button
+            askBtn.disabled = false;
+            askBtn.innerText = "Ask Copilot";
+            loading.style.display = "none";
+        }
+    </script>
+
+</body>
+</html>
